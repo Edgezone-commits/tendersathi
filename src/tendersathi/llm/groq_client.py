@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 
+import groq
 from groq import Groq
 from pydantic import BaseModel, ValidationError
 
@@ -37,14 +38,27 @@ class GroqClient(LLMClient):
             {"role": "user", "content": prompt},
         ]
 
-        last_error: ValidationError | None = None
+        last_error: ValidationError | groq.BadRequestError | None = None
         for _ in range(max_retries + 1):
-            completion = self.client.chat.completions.create(
-                model=self.model,
-                messages=messages,
-                response_format={"type": "json_object"},
-                **({"max_tokens": max_tokens} if max_tokens is not None else {}),
-            )
+            try:
+                completion = self.client.chat.completions.create(
+                    model=self.model,
+                    messages=messages,
+                    response_format={"type": "json_object"},
+                    **({"max_tokens": max_tokens} if max_tokens is not None else {}),
+                )
+            except groq.BadRequestError as error:
+                # Groq's own json_object mode occasionally rejects the model's
+                # output as malformed JSON before it ever reaches us (HTTP 400,
+                # not a Pydantic ValidationError) -- intermittent, not
+                # deterministic (observed succeeding on identical input on a
+                # later attempt), so retry the same messages rather than
+                # surfacing it as a hard failure on the first occurrence.
+                if not _is_json_validate_failure(error):
+                    raise
+                last_error = error
+                continue
+
             content = completion.choices[0].message.content
             try:
                 return response_model.model_validate_json(content)
@@ -63,6 +77,12 @@ class GroqClient(LLMClient):
 
         assert last_error is not None
         raise last_error
+
+
+def _is_json_validate_failure(error: groq.BadRequestError) -> bool:
+    """True for Groq's own json_object-mode rejection, not some other 400."""
+    body = error.body
+    return isinstance(body, dict) and body.get("error", {}).get("code") == "json_validate_failed"
 
 
 def _build_system_prompt(response_model: type[BaseModel]) -> str:

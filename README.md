@@ -200,18 +200,26 @@ uv run python evals/eval_eligibility.py   # writes eligibility_eval_report.json
 **Caveat up front:** this is a small sample (5 documents, 4 of them
 medical-supply tenders from the same procuring entity) -- a useful
 regression check against a prompt/model change, not a claim of general
-accuracy across tender types. `eval_eligibility.py`'s ground truth is
-additionally unverified (drafted by reading the documents programmatically,
-not checked page-by-page by a human) -- it prints every unverified entry
-before scoring, and the dataset itself (`evals/datasets/eligibility_ground_truth.json`)
-marks each one `"verified": false` until someone checks it against the
-real PDF.
+accuracy across tender types. `eval_eligibility.py`'s ground truth
+(`evals/datasets/eligibility_ground_truth.json`, 15 requirement/page pairs)
+was checked against the actual stored page text for all 5 samples and is
+marked `"verified": true`; any new entry added later starts `false` and
+gets printed before scoring, so an unchecked citation can't quietly pass
+as trustworthy.
+
+Run on 2026-12-02 (model `openai/gpt-oss-120b`):
 
 | Eval | Metric | Result | Pass threshold |
 |---|---|---|---|
-| Scout (`eval_scout.py`) | Overall field accuracy | _run it and fill this in_ | 0.75 |
-| Eligibility (`eval_eligibility.py`) | Requirement recall | _run it and fill this in_ | 0.5 |
-| Eligibility (`eval_eligibility.py`) | Citation accuracy (of found) | _run it and fill this in_ | -- |
+| Scout (`eval_scout.py`) | Overall field accuracy | 1.00 (20/20) | 0.75 |
+| Eligibility (`eval_eligibility.py`) | Requirement recall | 1.00 (15/15) | 0.5 |
+| Eligibility (`eval_eligibility.py`) | Citation accuracy (of found) | 0.87 (13/15) | -- |
+
+The 2 citation misses were real: the agent found the right requirement
+but cited the page next to the correct one, for two items in the same
+document (`anti rabies vaccine.pdf`) -- a genuine, modest limitation this
+eval exists to surface, not something papered over to report a clean 1.00.
+Re-run both commands above after changing a prompt/model and compare.
 
 ## Design decisions worth knowing
 

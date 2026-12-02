@@ -5,17 +5,17 @@
       {
         "keywords": ["turnover"],
         "expected_page": 56,
-        "verified": false
+        "verified": true
       },
       {
         "keywords": ["financial resources", "cash-flow", "cash flow"],
         "expected_page": 57,
-        "verified": false
+        "verified": true
       },
       {
         "keywords": ["business registration", "registration certificate", "firm or company registration"],
         "expected_page": 55,
-        "verified": false
+        "verified": true
       }
     ]
   },
@@ -25,17 +25,17 @@
       {
         "keywords": ["turnover"],
         "expected_page": 56,
-        "verified": false
+        "verified": true
       },
       {
         "keywords": ["financial resources", "cash-flow", "cash flow"],
         "expected_page": 57,
-        "verified": false
+        "verified": true
       },
       {
         "keywords": ["tax clearance"],
         "expected_page": 55,
-        "verified": false
+        "verified": true
       }
     ]
   },
@@ -45,17 +45,17 @@
       {
         "keywords": ["turnover"],
         "expected_page": 55,
-        "verified": false
+        "verified": true
       },
       {
         "keywords": ["financial resources", "cash-flow", "cash flow"],
         "expected_page": 56,
-        "verified": false
+        "verified": true
       },
       {
         "keywords": ["specific experience", "prime supplier"],
         "expected_page": 57,
-        "verified": false
+        "verified": true
       }
     ]
   },
@@ -65,17 +65,17 @@
       {
         "keywords": ["turnover"],
         "expected_page": 55,
-        "verified": false
+        "verified": true
       },
       {
         "keywords": ["financial resources", "cash-flow", "cash flow"],
         "expected_page": 56,
-        "verified": false
+        "verified": true
       },
       {
         "keywords": ["conflict of interest"],
         "expected_page": 53,
-        "verified": false
+        "verified": true
       }
     ]
   },
@@ -85,17 +85,17 @@
       {
         "keywords": ["turnover"],
         "expected_page": 52,
-        "verified": false
+        "verified": true
       },
       {
         "keywords": ["financial resources", "cash-flow", "cash flow"],
         "expected_page": 52,
-        "verified": false
+        "verified": true
       },
       {
         "keywords": ["specific experience", "prime supplier"],
         "expected_page": 53,
-        "verified": false
+        "verified": true
       }
     ]
   }

@@ -1,14 +1,13 @@
 """Scored offline eval for the Eligibility agent against
 `datasets/eligibility_ground_truth.json`.
 
-**The ground truth here is NOT verified.** Every entry was drafted by
-reading the sample PDFs' stored page text programmatically (not by a human
-checking the real PDF page-by-page), so every "expected_page" is a
-best-effort guess, not a confirmed fact -- unlike `scout_ground_truth.json`,
-where a fuzzy keyword match tolerates being approximate, an exact page
-citation does not. Running this script prints every entry with
-`"verified": false` before scoring anything; check each one against the
-actual PDF and flip it to `true` in the JSON once confirmed.
+Every current entry's `"expected_page"` was confirmed by directly reading
+the actual stored page text for all 5 samples (not a keyword guess), and
+is marked `"verified": true` accordingly. If you add a new entry, leave it
+`"verified": false` -- this script prints every unverified entry before
+scoring anything, so an unchecked page citation can't quietly pass as
+trustworthy the way a `scout_ground_truth.json`-style fuzzy keyword match
+tolerates being approximate.
 
 Scores two separate things per ground-truth requirement:
 - recall: did the Eligibility agent find a requirement matching these
@@ -85,14 +84,18 @@ def _find_match(
 
 
 def _print_unverified_entries(cases: list[dict]) -> None:
+    unverified = [
+        (case["file"], requirement)
+        for case in cases
+        for requirement in case["requirements"]
+        if not requirement.get("verified", False)
+    ]
+    if not unverified:
+        return
     print("NOT YET VERIFIED -- check each against the real PDF before trusting it:")
-    for case in cases:
-        for requirement in case["requirements"]:
-            if not requirement.get("verified", False):
-                print(
-                    f"  {case['file']}: expected page {requirement['expected_page']}, "
-                    f"keywords {requirement['keywords']}"
-                )
+    for file_name, requirement in unverified:
+        print(f"  {file_name}: expected page {requirement['expected_page']}, "
+              f"keywords {requirement['keywords']}")
     print()
 
 

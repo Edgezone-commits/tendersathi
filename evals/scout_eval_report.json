@@ -1,0 +1,243 @@
+{
+  "overall_accuracy": 1.0,
+  "results": [
+    {
+      "file": "anti rabies vaccine.pdf",
+      "predicted": {
+        "title": "Anti-Rabies Vaccine",
+        "procuring_entity": "Health Logistics Management Center, Hetauda",
+        "category": "Medical Supplies",
+        "district": "Makwanpur",
+        "estimated_cost_npr": null,
+        "deadline": "2026-12-11",
+        "eligibility_requirements": [
+          "No conflict of interest",
+          "Not declared ineligible by government/DP",
+          "Government-owned entity compliance",
+          "UN eligibility compliance",
+          "Nationality requirement",
+          "Business Registration Certificate",
+          "DDA Registration",
+          "VAT and PAN registration (domestic bidders)",
+          "Tax Clearance Certificate",
+          "Audited financial statements for last three years",
+          "Minimum average annual turnover of NPR 4,200,000",
+          "Financial resources of NPR 42,00,000",
+          "General experience of supply contracts for at least 3 years",
+          "Specific experience of contracts valued at least NPR 42,00,000 with similar scope"
+        ],
+        "source_pages": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          47,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59
+        ]
+      },
+      "field_scores": {
+        "title": 1.0,
+        "procuring_entity": 1.0,
+        "district": 1.0,
+        "category": 1.0
+      },
+      "case_accuracy": 1.0
+    },
+    {
+      "file": "antihemophilic.pdf",
+      "predicted": {
+        "title": "Anti-hemophilic Factor",
+        "procuring_entity": "Health Logistics Management Center, Hetauda",
+        "category": "Medical Supplies",
+        "district": "Makawanpur",
+        "estimated_cost_npr": null,
+        "deadline": "2026-12-15",
+        "eligibility_requirements": [
+          "No conflict of interest",
+          "Not declared ineligible by Government/DP",
+          "Meet Government-Owned Entity conditions",
+          "Not excluded by UN Security Council resolution",
+          "Nationality compliance",
+          "Firm or Company Registration Certificate",
+          "DDA Registration",
+          "VAT and PAN Registration certificate (for domestic bidders)",
+          "Tax Clearance Certificate / Tax return evidence (for domestic bidders)"
+        ],
+        "source_pages": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          47,
+          54,
+          55,
+          56,
+          57,
+          58,
+          59
+        ]
+      },
+      "field_scores": {
+        "title": 1.0,
+        "procuring_entity": 1.0,
+        "district": 1.0,
+        "category": 1.0
+      },
+      "case_accuracy": 1.0
+    },
+    {
+      "file": "ndc medicine.pdf",
+      "predicted": {
+        "title": "NCD Medicines",
+        "procuring_entity": "Health Logistics Management Center, Hetauda",
+        "category": "Medical Supplies",
+        "district": "Makawanpur",
+        "estimated_cost_npr": null,
+        "deadline": "2026-12-15",
+        "eligibility_requirements": [
+          "No conflicts of interest",
+          "Not declared ineligible by government/DP",
+          "Government-owned entity compliance",
+          "UN eligibility compliance",
+          "Nationality requirement",
+          "Business registration certificate",
+          "DDA registration",
+          "VAT and PAN registration (domestic bidders)",
+          "Tax clearance certificate",
+          "Audited financial statements for last three years",
+          "Minimum average annual turnover NPR 2,25,00,000",
+          "Financial resources NPR 2,00,00,000",
+          "General experience of at least 3 years",
+          "Specific experience with contracts \u2265 NPR 1,95,00,000"
+        ],
+        "source_pages": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          47,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58
+        ]
+      },
+      "field_scores": {
+        "title": 1.0,
+        "procuring_entity": 1.0,
+        "district": 1.0,
+        "category": 1.0
+      },
+      "case_accuracy": 1.0
+    },
+    {
+      "file": "supply delivery.pdf",
+      "predicted": {
+        "title": "SUPPLY, DELIVERY & INSTALLATION OF 500 MA X-RAY WITH DR SYSTEM",
+        "procuring_entity": "Health Logistics Management Center, Hetauda",
+        "category": "Medical Equipment",
+        "district": "Makawanpur",
+        "estimated_cost_npr": null,
+        "deadline": "2026-12-15",
+        "eligibility_requirements": [
+          "No conflicts of interest",
+          "Not declared ineligible by government/DP",
+          "Compliance with government-owned entity conditions",
+          "Not excluded by UN Security Council resolution",
+          "Nationality compliance as per ITB 4.8",
+          "Firm or company registration certificate",
+          "VAT registration certificate (domestic bidders)",
+          "PAN registration certificate (domestic bidders)",
+          "Tax clearance certificate or tax return evidence",
+          "Minimum average annual turnover of NPR 5,500,000",
+          "Financial resources of NPR 5,500,000",
+          "General experience under supply contracts for at least 3 years",
+          "Specific experience with contracts of at least NPR 5,500,000 similar to scope"
+        ],
+        "source_pages": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          47,
+          53,
+          54,
+          55,
+          56,
+          57,
+          58
+        ]
+      },
+      "field_scores": {
+        "title": 1.0,
+        "procuring_entity": 1.0,
+        "district": 1.0,
+        "category": 1.0
+      },
+      "case_accuracy": 1.0
+    },
+    {
+      "file": "Various Office Equipment for NA (PKG-1).pdf",
+      "predicted": {
+        "title": "Various Office Equipment for NA",
+        "procuring_entity": "Master General of Ordnance (Provision), Nepali Army",
+        "category": "Office Equipment",
+        "district": "Kathmandu",
+        "estimated_cost_npr": null,
+        "deadline": "2026-12-01",
+        "eligibility_requirements": [
+          "No conflict of interest",
+          "Not declared ineligible by government/DP",
+          "Compliance with government-owned entity conditions",
+          "Not excluded by UN Security Council resolution",
+          "Nationality as per ITB 4.8",
+          "Firm or Company Registration Certificate",
+          "Business Registration License",
+          "VAT and PAN Registration certificate (domestic bidders)",
+          "Tax Clearance Certificate for FY 082/83 or extension evidence",
+          "Minimum average annual turnover of 3860000 NPR",
+          "Financial resources to meet cash-flow requirement of 3217000 NPR",
+          "At least 1 year experience under supply contracts as prime supplier",
+          "Specific experience: contracts within last 3 years with total value at least 3860000 NPR"
+        ],
+        "source_pages": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          45,
+          46,
+          50,
+          51,
+          52,
+          53,
+          54
+        ]
+      },
+      "field_scores": {
+        "title": 1.0,
+        "procuring_entity": 1.0,
+        "district": 1.0,
+        "category": 1.0
+      },
+      "case_accuracy": 1.0
+    }
+  ]
+}

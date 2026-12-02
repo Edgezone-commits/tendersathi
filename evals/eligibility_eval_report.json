@@ -1,0 +1,170 @@
+{
+  "recall": 1.0,
+  "citation_accuracy": 0.8666666666666667,
+  "results": [
+    {
+      "file": "anti rabies vaccine.pdf",
+      "keywords": [
+        "turnover"
+      ],
+      "expected_page": 56,
+      "found": true,
+      "found_on_page": 56,
+      "citation_correct": true
+    },
+    {
+      "file": "anti rabies vaccine.pdf",
+      "keywords": [
+        "financial resources",
+        "cash-flow",
+        "cash flow"
+      ],
+      "expected_page": 57,
+      "found": true,
+      "found_on_page": 56,
+      "citation_correct": false
+    },
+    {
+      "file": "anti rabies vaccine.pdf",
+      "keywords": [
+        "business registration",
+        "registration certificate",
+        "firm or company registration"
+      ],
+      "expected_page": 55,
+      "found": true,
+      "found_on_page": 54,
+      "citation_correct": false
+    },
+    {
+      "file": "antihemophilic.pdf",
+      "keywords": [
+        "turnover"
+      ],
+      "expected_page": 56,
+      "found": true,
+      "found_on_page": 56,
+      "citation_correct": true
+    },
+    {
+      "file": "antihemophilic.pdf",
+      "keywords": [
+        "financial resources",
+        "cash-flow",
+        "cash flow"
+      ],
+      "expected_page": 57,
+      "found": true,
+      "found_on_page": 57,
+      "citation_correct": true
+    },
+    {
+      "file": "antihemophilic.pdf",
+      "keywords": [
+        "tax clearance"
+      ],
+      "expected_page": 55,
+      "found": true,
+      "found_on_page": 55,
+      "citation_correct": true
+    },
+    {
+      "file": "ndc medicine.pdf",
+      "keywords": [
+        "turnover"
+      ],
+      "expected_page": 55,
+      "found": true,
+      "found_on_page": 55,
+      "citation_correct": true
+    },
+    {
+      "file": "ndc medicine.pdf",
+      "keywords": [
+        "financial resources",
+        "cash-flow",
+        "cash flow"
+      ],
+      "expected_page": 56,
+      "found": true,
+      "found_on_page": 56,
+      "citation_correct": true
+    },
+    {
+      "file": "ndc medicine.pdf",
+      "keywords": [
+        "specific experience",
+        "prime supplier"
+      ],
+      "expected_page": 57,
+      "found": true,
+      "found_on_page": 57,
+      "citation_correct": true
+    },
+    {
+      "file": "supply delivery.pdf",
+      "keywords": [
+        "turnover"
+      ],
+      "expected_page": 55,
+      "found": true,
+      "found_on_page": 55,
+      "citation_correct": true
+    },
+    {
+      "file": "supply delivery.pdf",
+      "keywords": [
+        "financial resources",
+        "cash-flow",
+        "cash flow"
+      ],
+      "expected_page": 56,
+      "found": true,
+      "found_on_page": 56,
+      "citation_correct": true
+    },
+    {
+      "file": "supply delivery.pdf",
+      "keywords": [
+        "conflict of interest"
+      ],
+      "expected_page": 53,
+      "found": true,
+      "found_on_page": 53,
+      "citation_correct": true
+    },
+    {
+      "file": "Various Office Equipment for NA (PKG-1).pdf",
+      "keywords": [
+        "turnover"
+      ],
+      "expected_page": 52,
+      "found": true,
+      "found_on_page": 52,
+      "citation_correct": true
+    },
+    {
+      "file": "Various Office Equipment for NA (PKG-1).pdf",
+      "keywords": [
+        "financial resources",
+        "cash-flow",
+        "cash flow"
+      ],
+      "expected_page": 52,
+      "found": true,
+      "found_on_page": 52,
+      "citation_correct": true
+    },
+    {
+      "file": "Various Office Equipment for NA (PKG-1).pdf",
+      "keywords": [
+        "specific experience",
+        "prime supplier"
+      ],
+      "expected_page": 53,
+      "found": true,
+      "found_on_page": 53,
+      "citation_correct": true
+    }
+  ]
+}

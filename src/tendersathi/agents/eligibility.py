@@ -28,7 +28,13 @@ from tendersathi.db.models import CompanyRow
 from tendersathi.ingestion.pdf_loader import PdfPage
 from tendersathi.llm.base import LLMClient
 
-MAX_COMPLETION_TOKENS = 1500
+# A real sample document with 17 distinct eligibility requirements truncated
+# Groq's JSON output at 1500 tokens (invalid JSON -> a 400 from Groq's own
+# json_object-mode validation, not even a local ValidationError -- see
+# llm/groq_client.py's retry on that specific error). 2500 was enough for
+# that same document; this leaves real margin above the smallest value
+# actually confirmed to work, not just a guess.
+MAX_COMPLETION_TOKENS = 3000
 
 ChecklistStatus = Literal["met", "missing", "unclear"]
 _RequirementType = Literal["turnover", "licence_class", "other"]
