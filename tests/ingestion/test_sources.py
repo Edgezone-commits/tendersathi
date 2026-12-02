@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+from email.mime.application import MIMEApplication
+from email.mime.multipart import MIMEMultipart
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import pymupdf
 import pytesseract
 import pytest
 
-from tendersathi.ingestion.sources import BolpatraScraper, ManualUploadSource
+from tendersathi.ingestion.sources import BolpatraScraper, EmailInboxSource, ManualUploadSource
 
 
 def _write_pdf(path: Path, text: str) -> None:
@@ -83,3 +85,75 @@ def test_fetch_new_skips_files_that_fail_to_load(mock_image_to_string, tmp_path:
 def test_bolpatra_scraper_is_not_implemented() -> None:
     with pytest.raises(NotImplementedError, match="ManualUploadSource"):
         BolpatraScraper().fetch_new()
+
+
+def _email_with_pdf(subject: str, filename: str = "tender.pdf") -> bytes:
+    message = MIMEMultipart()
+    message["Subject"] = subject
+    attachment = MIMEApplication(b"fake pdf bytes", _subtype="pdf")
+    attachment.add_header("Content-Disposition", "attachment", filename=filename)
+    message.attach(attachment)
+    return message.as_bytes()
+
+
+def _mock_imap(search_result: bytes = b"1", fetch_payload: bytes | None = None) -> MagicMock:
+    imap = MagicMock()
+    imap.search.return_value = ("OK", [search_result])
+    if fetch_payload is not None:
+        imap.fetch.return_value = ("OK", [(b"1", fetch_payload)])
+    return imap
+
+
+@patch("tendersathi.ingestion.sources.load_pdf_pages", return_value=[])
+@patch("tendersathi.ingestion.sources.imaplib.IMAP4_SSL")
+def test_fetch_new_downloads_pdf_from_unread_email_and_marks_it_seen(
+    mock_imap_cls, mock_load_pdf_pages, tmp_path: Path
+) -> None:
+    imap = _mock_imap(fetch_payload=_email_with_pdf("Fwd: New tender"))
+    mock_imap_cls.return_value.__enter__.return_value = imap
+
+    uploads = EmailInboxSource("a@gmail.com", "app-pass", tmp_path).fetch_new()
+
+    assert len(uploads) == 1
+    assert uploads[0].source == "email_inbox"
+    assert uploads[0].title_hint == "Fwd: New tender"
+    imap.login.assert_called_once_with("a@gmail.com", "app-pass")
+    imap.select.assert_called_once_with("INBOX")
+    imap.store.assert_called_once_with(b"1", "+FLAGS", "\\Seen")
+
+
+@patch("tendersathi.ingestion.sources.imaplib.IMAP4_SSL")
+def test_fetch_new_ignores_non_pdf_attachments(mock_imap_cls, tmp_path: Path) -> None:
+    message = MIMEMultipart()
+    message["Subject"] = "Not a tender"
+    attachment = MIMEApplication(b"some text", _subtype="plain")
+    attachment.add_header("Content-Disposition", "attachment", filename="notes.txt")
+    message.attach(attachment)
+    imap = _mock_imap(fetch_payload=message.as_bytes())
+    mock_imap_cls.return_value.__enter__.return_value = imap
+
+    uploads = EmailInboxSource("a@gmail.com", "app-pass", tmp_path).fetch_new()
+
+    assert uploads == []
+
+
+@patch("tendersathi.ingestion.sources.imaplib.IMAP4_SSL")
+def test_fetch_new_returns_empty_when_search_fails(mock_imap_cls, tmp_path: Path) -> None:
+    imap = MagicMock()
+    imap.search.return_value = ("NO", [b""])
+    mock_imap_cls.return_value.__enter__.return_value = imap
+
+    uploads = EmailInboxSource("a@gmail.com", "app-pass", tmp_path).fetch_new()
+
+    assert uploads == []
+
+
+@patch("tendersathi.ingestion.sources.imaplib.IMAP4_SSL")
+def test_fetch_new_skips_message_that_fails_to_process(mock_imap_cls, tmp_path: Path) -> None:
+    imap = _mock_imap(fetch_payload=None)
+    imap.fetch.side_effect = RuntimeError("fetch blew up")
+    mock_imap_cls.return_value.__enter__.return_value = imap
+
+    uploads = EmailInboxSource("a@gmail.com", "app-pass", tmp_path).fetch_new()
+
+    assert uploads == []

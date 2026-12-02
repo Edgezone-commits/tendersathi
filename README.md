@@ -19,7 +19,7 @@ can swap Groq for Gemini/Ollama with one environment variable:
 
 | Agent | Does | Human in the loop |
 |---|---|---|
-| **Scout** | Ingests a tender listing/bid document, extracts structured fields (title, procuring entity, category, district, cost, deadline, eligibility requirements) | - |
+| **Scout** | Ingests a tender listing/bid document (manually uploaded, or forwarded by email -- see Status below) and extracts structured fields (title, procuring entity, category, district, cost, deadline, eligibility requirements) | - |
 | **Matcher** | Scores the tender against a company profile (sector, turnover, licence class, districts) | - |
 | **Eligibility** | Reads the bid document, produces a requirement-by-requirement checklist with page-number citations | - |
 | **Drafter** | Prepares a document checklist and cover-letter draft | **Yes** -- the graph pauses on a LangGraph `interrupt()` and will not finalise anything until a human approves or rejects it |
@@ -97,9 +97,21 @@ Add to Claude Desktop's `claude_desktop_config.json`:
 
 ## Status
 
-Phases 0-9 are complete and deployed; Phase 10 (this README + the MCP
-server) is in progress. See CLAUDE.md's "Current status / pending" section
-for the authoritative, continuously-updated detail -- including the one
-automated piece still missing: `BolpatraScraper` (Phase 1) isn't
-implemented yet, so the daily cron currently re-scores/re-notifies tenders
-a human has uploaded manually rather than scraping new ones itself.
+Phases 0-10 are complete and deployed. See CLAUDE.md's "Current status /
+pending" section for the authoritative, continuously-updated detail.
+
+One gap remains by design, not oversight: `BolpatraScraper` (Phase 1)
+isn't implemented, because bolpatra.gov.np's `robots.txt` disallows the
+`/api` paths its tender data actually loads from, behind a JS app with no
+static HTML to parse instead -- scraping around that isn't something this
+project will do quietly on a government site. So a human still has to
+notice a new tender, but can get it into the system either way:
+
+- Save the PDF into the server's inbox directory (`ManualUploadSource`), or
+- **Forward the email with the PDF attached to the project's Gmail
+  address** (`EmailInboxSource`) -- the daily cron checks that inbox for
+  unread mail with PDF attachments before re-scoring, so this works from a
+  phone, no laptop required.
+
+Either way, the daily cron re-scores and emails the digest automatically
+from there.

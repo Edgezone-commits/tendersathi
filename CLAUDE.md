@@ -310,3 +310,20 @@ evals/          # offline evaluation scripts/datasets for agent quality
   **Still open**: `BolpatraScraper` (Phase 1) is still unimplemented, so
   there's no fully-automated end-to-end run yet -- see README's Status
   section, which now says this explicitly instead of only CLAUDE.md.
+- **Added `EmailInboxSource`** (`src/tendersathi/ingestion/sources.py`),
+  wired into `daily_run.py` ahead of the Matcher: re-checked
+  bolpatra.gov.np's robots.txt on 2026-12-02 (same result as the
+  2026-11-24 check -- `/api` still disallowed, listing page still an empty
+  JS shell), so `BolpatraScraper` stays unimplemented, but the manual-only
+  gap is now narrower. `EmailInboxSource` logs into the same Gmail account
+  the Notifier already sends from via IMAP (an App Password works for both
+  SMTP and IMAP), finds unread emails with PDF attachments, saves them to a
+  temp dir for that run, and marks them read. A human still has to notice a
+  tender and forward it, but now from any phone rather than only via this
+  machine's `ManualUploadSource` directory. Dedup is unaffected -- both
+  sources still fingerprint from file bytes, so forwarding the same PDF
+  twice (or uploading it manually after already emailing it) collapses to
+  one row. Verified against the real Gmail account, not just mocks: ran
+  `uv run python -m tendersathi.daily_run` and confirmed IMAP login
+  succeeds (0 unread found, no auth error). All tests pass (150), ruff is
+  clean.
