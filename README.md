@@ -186,6 +186,33 @@ but can get it into the system either way:
 Either way, from there everything else — ingesting, re-scoring,
 eligibility-checking, drafting, and notifying — runs automatically.
 
+## Evaluation
+
+Two offline eval scripts grade agent output against a small hand-built
+ground truth (neither runs in CI -- both make real LLM calls, so run them
+by hand after changing a prompt or model):
+
+```bash
+uv run python evals/eval_scout.py        # writes scout_eval_report.{json,md}
+uv run python evals/eval_eligibility.py   # writes eligibility_eval_report.json
+```
+
+**Caveat up front:** this is a small sample (5 documents, 4 of them
+medical-supply tenders from the same procuring entity) -- a useful
+regression check against a prompt/model change, not a claim of general
+accuracy across tender types. `eval_eligibility.py`'s ground truth is
+additionally unverified (drafted by reading the documents programmatically,
+not checked page-by-page by a human) -- it prints every unverified entry
+before scoring, and the dataset itself (`evals/datasets/eligibility_ground_truth.json`)
+marks each one `"verified": false` until someone checks it against the
+real PDF.
+
+| Eval | Metric | Result | Pass threshold |
+|---|---|---|---|
+| Scout (`eval_scout.py`) | Overall field accuracy | _run it and fill this in_ | 0.75 |
+| Eligibility (`eval_eligibility.py`) | Requirement recall | _run it and fill this in_ | 0.5 |
+| Eligibility (`eval_eligibility.py`) | Citation accuracy (of found) | _run it and fill this in_ | -- |
+
 ## Design decisions worth knowing
 
 A few choices that shaped the system, in case they're not obvious from the
@@ -207,3 +234,9 @@ code:
   FastAPI backend**, not separate processes with their own database
   connections — one process owns the Supabase/checkpointer wiring, so
   there's exactly one place that logic needs to be correct.
+- **`companies.profile_embedding` (a `vector(1536)` column) is unused
+  on purpose, not dead schema** — it's reserved for a future
+  embedding-based semantic match between a company profile and a tender
+  (see the rules-only Matcher decision above). Left in place rather than
+  dropped: an unused nullable column costs nothing, and dropping it now
+  would just mean re-adding and re-backfilling it later.

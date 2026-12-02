@@ -22,8 +22,10 @@ Usage:
 from __future__ import annotations
 
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 
+from tendersathi import config
 from tendersathi.agents.scout import extract_tender_with_retry
 from tendersathi.ingestion.pdf_loader import load_pdf_pages
 from tendersathi.llm import get_llm_client
@@ -31,6 +33,7 @@ from tendersathi.llm import get_llm_client
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "data" / "samples"
 DATASET_PATH = Path(__file__).resolve().parent / "datasets" / "scout_ground_truth.json"
 REPORT_PATH = Path(__file__).resolve().parent / "scout_eval_report.json"
+REPORT_MD_PATH = Path(__file__).resolve().parent / "scout_eval_report.md"
 
 PASS_THRESHOLD = 0.75
 
@@ -48,6 +51,25 @@ def _field_score(predicted: str | None, expected_keywords: list[str]) -> float:
         return 0.0
     predicted_lower = predicted.lower()
     return 1.0 if any(keyword in predicted_lower for keyword in expected_keywords) else 0.0
+
+
+def _write_markdown_report(results: list[dict], overall_accuracy: float) -> None:
+    """Write a short human-readable summary alongside the existing JSON report."""
+    lines = [
+        "# Scout eval report",
+        "",
+        f"- Date: {datetime.now(UTC).date().isoformat()}",
+        f"- Model: {config.GROQ_MODEL}",
+        f"- Documents: {len(results)}",
+        f"- Overall accuracy: {overall_accuracy:.2f} (pass threshold: {PASS_THRESHOLD})",
+        "",
+        "| File | " + " | ".join(name for name, _ in SCORED_FIELDS) + " | Case accuracy |",
+        "|---|" + "---|" * (len(SCORED_FIELDS) + 1),
+    ]
+    for result in results:
+        scores = " | ".join(f"{result['field_scores'][name]:.1f}" for name, _ in SCORED_FIELDS)
+        lines.append(f"| {result['file']} | {scores} | {result['case_accuracy']:.2f} |")
+    REPORT_MD_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
 def main() -> int:
@@ -86,7 +108,8 @@ def main() -> int:
         json.dumps({"overall_accuracy": overall_accuracy, "results": results}, indent=2),
         encoding="utf-8",
     )
-    print(f"Full report saved to {REPORT_PATH}")
+    _write_markdown_report(results, overall_accuracy)
+    print(f"Full report saved to {REPORT_PATH} and {REPORT_MD_PATH}")
 
     return 0 if overall_accuracy >= PASS_THRESHOLD else 1
 

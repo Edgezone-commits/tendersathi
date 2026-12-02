@@ -1,0 +1,102 @@
+[
+  {
+    "file": "anti rabies vaccine.pdf",
+    "requirements": [
+      {
+        "keywords": ["turnover"],
+        "expected_page": 56,
+        "verified": false
+      },
+      {
+        "keywords": ["financial resources", "cash-flow", "cash flow"],
+        "expected_page": 57,
+        "verified": false
+      },
+      {
+        "keywords": ["business registration", "registration certificate", "firm or company registration"],
+        "expected_page": 55,
+        "verified": false
+      }
+    ]
+  },
+  {
+    "file": "antihemophilic.pdf",
+    "requirements": [
+      {
+        "keywords": ["turnover"],
+        "expected_page": 56,
+        "verified": false
+      },
+      {
+        "keywords": ["financial resources", "cash-flow", "cash flow"],
+        "expected_page": 57,
+        "verified": false
+      },
+      {
+        "keywords": ["tax clearance"],
+        "expected_page": 55,
+        "verified": false
+      }
+    ]
+  },
+  {
+    "file": "ndc medicine.pdf",
+    "requirements": [
+      {
+        "keywords": ["turnover"],
+        "expected_page": 55,
+        "verified": false
+      },
+      {
+        "keywords": ["financial resources", "cash-flow", "cash flow"],
+        "expected_page": 56,
+        "verified": false
+      },
+      {
+        "keywords": ["specific experience", "prime supplier"],
+        "expected_page": 57,
+        "verified": false
+      }
+    ]
+  },
+  {
+    "file": "supply delivery.pdf",
+    "requirements": [
+      {
+        "keywords": ["turnover"],
+        "expected_page": 55,
+        "verified": false
+      },
+      {
+        "keywords": ["financial resources", "cash-flow", "cash flow"],
+        "expected_page": 56,
+        "verified": false
+      },
+      {
+        "keywords": ["conflict of interest"],
+        "expected_page": 53,
+        "verified": false
+      }
+    ]
+  },
+  {
+    "file": "Various Office Equipment for NA (PKG-1).pdf",
+    "requirements": [
+      {
+        "keywords": ["turnover"],
+        "expected_page": 52,
+        "verified": false
+      },
+      {
+        "keywords": ["financial resources", "cash-flow", "cash flow"],
+        "expected_page": 52,
+        "verified": false
+      },
+      {
+        "keywords": ["specific experience", "prime supplier"],
+        "expected_page": 53,
+        "verified": false
+      }
+    ]
+  }
+]
