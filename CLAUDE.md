@@ -234,10 +234,34 @@ evals/          # offline evaluation scripts/datasets for agent quality
      `psycopg.OperationalError`. Fixed in `config.get_env` -- it now
      `.strip()`s every env var it reads, not just this one, since the same
      paste artifact could hit any secret.
-- **Next up: Phase 9 (Next.js frontend)**, not started yet. It will talk to
-  the Phase 8 API (https://tendersathi.onrender.com, routes in
-  `src/tendersathi/api/`): a companies view, a tenders/matches view, and a
-  screen to start a pipeline run and submit the human-approval decision
-  (`POST /pipeline/runs`, `POST /pipeline/runs/{thread_id}/decision`).
-  Deployed later to Vercel per the Architecture section. Nothing scaffolded
-  for this yet -- no `frontend/` or similar directory exists in the repo.
+- **Phase 9 is code-complete and committed**: `frontend/` is a Next.js 14
+  (App Router, TypeScript, Tailwind) app talking to the Phase 8 API via one
+  typed client (`frontend/lib/api.ts`, mirrors `api/schemas.py`
+  field-for-field) reading `NEXT_PUBLIC_API_URL`. Pages: `/` (dashboard),
+  `/companies` (list + create), `/tenders` (list + status filter),
+  `/tenders/[id]` (detail + matches, links into a pipeline run per match),
+  `/pipeline/new` (start a run, then approve/reject the paused draft --
+  `POST /pipeline/runs`, `POST /pipeline/runs/{thread_id}/decision`).
+  `tsc --noEmit`, `next lint`, and `next build` all clean.
+  **Backend change needed to support this**: the FastAPI app had no CORS
+  middleware, so a browser on a different origin (the frontend's dev
+  server, its Vercel deployment) would be blocked from calling it. Added
+  `CORSMiddleware` in `api/app.py`, configured by a new
+  `config.FRONTEND_ORIGINS` env var (comma-separated, defaults to `"*"`);
+  `render.yaml` now sets it explicitly (not `sync: false`, since it isn't a
+  secret) so it can be tightened to the real Vercel domain by committing a
+  change to the repo rather than editing Render's dashboard.
+  **Verified real integration, not just unit tests**: ran the backend and
+  frontend dev servers locally, confirmed the CORS header on a live
+  request, created a real company via `POST /companies`, and started a
+  real pipeline run (`POST /pipeline/runs`) against an already-ingested
+  tender -- the Eligibility + Drafter agents ran for real and returned a
+  genuine draft checklist/cover letter in the exact shape `/pipeline/new`
+  expects. Did **not** call `/decision` to simulate the human-approval
+  step myself -- that would defeat the one thing this project's
+  architecture exists to enforce; it's covered by `tests/api/test_pipeline.py`
+  instead. No browser tool was available in this session, so the pages
+  were checked via build/type/lint and the API contract, not by looking at
+  them rendered.
+- **Deployed to Vercel**: see the next entry below for the live URL once
+  deployment finishes.

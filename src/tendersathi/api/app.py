@@ -7,7 +7,7 @@ codebase (`get_supabase_client`, `get_llm_client`). Run locally with:
 
     uv run uvicorn tendersathi.api.app:app --reload
 
-(deployed to Fly.io per `fly.toml`, Phase 8).
+(deployed to Render per `render.yaml`, Phase 8).
 """
 
 from __future__ import annotations
@@ -16,7 +16,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
+from tendersathi import config
 from tendersathi.api import companies, pipeline, tenders
 from tendersathi.db.client import get_supabase_client
 from tendersathi.llm import get_llm_client
@@ -35,6 +37,12 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="TenderSathi", lifespan=lifespan)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[origin.strip() for origin in config.FRONTEND_ORIGINS.split(",")],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 app.include_router(companies.router)
 app.include_router(tenders.router)
 app.include_router(pipeline.router)

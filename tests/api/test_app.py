@@ -19,3 +19,17 @@ def test_health_returns_ok():
 
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
+
+
+def test_cors_allows_configured_frontend_origin():
+    """The Next.js frontend (Phase 9) calls this API from the browser, so a
+    cross-origin GET must come back with the matching `Access-Control-Allow-Origin`
+    header or the browser will block the response.
+    """
+    client = TestClient(app)
+    response = client.get("/health", headers={"Origin": "http://localhost:3000"})
+
+    assert response.headers["access-control-allow-origin"] in {
+        "*",
+        "http://localhost:3000",
+    }

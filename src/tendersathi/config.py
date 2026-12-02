@@ -59,3 +59,10 @@ DIGEST_RECIPIENT_EMAIL = get_env("DIGEST_RECIPIENT_EMAIL")
 LANGFUSE_PUBLIC_KEY = get_env("LANGFUSE_PUBLIC_KEY")
 LANGFUSE_SECRET_KEY = get_env("LANGFUSE_SECRET_KEY")
 LANGFUSE_HOST = get_env("LANGFUSE_HOST", default="https://cloud.langfuse.com")
+
+# Phase 9: comma-separated origins the FastAPI app accepts browser requests
+# from (the Next.js frontend's dev server and its Vercel deployment). "*"
+# (the default) works for local dev but should be narrowed to the real
+# Vercel domain in production -- the API has no auth layer, so this is the
+# only thing standing between it and an arbitrary site's browser JS.
+FRONTEND_ORIGINS = get_env("FRONTEND_ORIGINS", default="*")
