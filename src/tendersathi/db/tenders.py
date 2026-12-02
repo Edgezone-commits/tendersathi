@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
+
 from supabase import Client
 from tendersathi.agents.scout import Tender
 from tendersathi.db.models import TenderPageRow, TenderRow, parse_timestamp
@@ -70,7 +72,9 @@ def update_tender_extraction(client: Client, tender_id: str, tender: Tender) -> 
 
     `title` is only overwritten when Scout found one -- ingestion already
     set it to a filename-derived hint, and a null extraction shouldn't wipe
-    out a perfectly usable title.
+    out a perfectly usable title. Always stamps `extracted_at`, even when
+    every field comes back null, so `list_tenders_needing_extraction` never
+    retries a sparse document forever.
     """
     payload = {
         "procuring_entity": tender.procuring_entity,
@@ -79,10 +83,21 @@ def update_tender_extraction(client: Client, tender_id: str, tender: Tender) -> 
         "estimated_cost": tender.estimated_cost_npr,
         "submission_deadline": tender.deadline.isoformat() if tender.deadline else None,
         "eligibility_requirements": tender.eligibility_requirements,
+        "extracted_at": datetime.now(UTC).isoformat(),
     }
     if tender.title is not None:
         payload["title"] = tender.title
     client.table("tenders").update(payload).eq("id", tender_id).execute()
+
+
+def list_tenders_needing_extraction(client: Client) -> list[TenderRow]:
+    """List tenders Scout hasn't extracted fields for yet (`extracted_at is null`).
+
+    Used by the daily cron's extraction step -- safe to call every run,
+    since a tender drops out of this list as soon as it's extracted.
+    """
+    response = client.table("tenders").select("*").is_("extracted_at", "null").execute()
+    return [_tender_from_row(row) for row in response.data]
 
 
 def list_tenders(client: Client, status: str | None = None) -> list[TenderRow]:

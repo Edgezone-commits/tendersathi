@@ -7,7 +7,12 @@ not Groq's behaviour (covered in tests/llm/test_groq_client.py).
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
+from unittest.mock import MagicMock, patch
+
+import groq
+import httpx
+import pytest
 
 from tendersathi.agents.scout import (
     MAX_CANDIDATE_PAGES,
@@ -16,13 +21,45 @@ from tendersathi.agents.scout import (
     Tender,
     _ScoutLLMOutput,
     extract_tender,
+    extract_tender_with_retry,
+    run_scout,
     select_candidate_pages,
 )
+from tendersathi.db.models import TenderPageRow, TenderRow
 from tendersathi.ingestion.pdf_loader import PdfPage
 
 
 def _page(number: int, text: str) -> PdfPage:
     return PdfPage(page_number=number, text=text, used_ocr=False)
+
+
+def _tender_row(tender_id: str) -> TenderRow:
+    now = datetime.now(UTC)
+    return TenderRow(
+        id=tender_id,
+        source="manual_upload",
+        source_url=None,
+        external_reference=None,
+        title="A tender",
+        procuring_entity=None,
+        category=None,
+        district=None,
+        estimated_cost=None,
+        submission_deadline=None,
+        fingerprint=f"fp-{tender_id}",
+        status="new",
+        created_at=now,
+        updated_at=now,
+    )
+
+
+def _rate_limit_error(message: str) -> groq.RateLimitError:
+    response = httpx.Response(
+        429,
+        request=httpx.Request("POST", "https://api.groq.com"),
+        json={"error": {"message": message}},
+    )
+    return groq.RateLimitError(message, response=response, body=None)
 
 
 class _StubLLMClient:
@@ -275,3 +312,118 @@ def test_extract_tender_never_guesses_missing_fields() -> None:
     assert tender.estimated_cost_npr is None
     assert tender.deadline is None
     assert tender.eligibility_requirements == []
+
+
+def test_extract_tender_with_retry_succeeds_on_first_try() -> None:
+    client = _StubLLMClient(_ScoutLLMOutput(title="Widgets"))
+    pages = [_page(1, "BIDDING DOCUMENT")]
+
+    tender = extract_tender_with_retry(client, pages)
+
+    assert tender.title == "Widgets"
+    assert len(client.calls) == 1
+
+
+@patch("tendersathi.agents.scout.time.sleep")
+def test_extract_tender_with_retry_retries_after_rate_limit_then_succeeds(mock_sleep) -> None:
+    pages = [_page(1, "BIDDING DOCUMENT")]
+    attempts = {"n": 0}
+
+    class _FlakyClient:
+        def generate(self, prompt, response_model, max_retries=2, max_tokens=None):
+            attempts["n"] += 1
+            if attempts["n"] == 1:
+                raise _rate_limit_error("Rate limit reached, try again in 2.5s")
+            return _ScoutLLMOutput(title="Widgets")
+
+    tender = extract_tender_with_retry(_FlakyClient(), pages)
+
+    assert tender.title == "Widgets"
+    mock_sleep.assert_called_once()
+    assert mock_sleep.call_args.args[0] == pytest.approx(3.5)
+
+
+@patch("tendersathi.agents.scout.time.sleep")
+def test_extract_tender_with_retry_raises_after_exhausting_attempts(mock_sleep) -> None:
+    pages = [_page(1, "BIDDING DOCUMENT")]
+
+    class _AlwaysRateLimited:
+        def generate(self, prompt, response_model, max_retries=2, max_tokens=None):
+            raise _rate_limit_error("Rate limit reached")
+
+    with pytest.raises(groq.RateLimitError):
+        extract_tender_with_retry(_AlwaysRateLimited(), pages)
+
+    assert mock_sleep.call_count == 4  # retries, not the final (raising) attempt
+
+
+@patch("tendersathi.db.runs.finish_run")
+@patch("tendersathi.db.runs.start_run")
+@patch("tendersathi.db.tenders.update_tender_extraction")
+@patch("tendersathi.db.tenders.get_tender_pages")
+@patch("tendersathi.db.tenders.list_tenders_needing_extraction")
+def test_run_scout_extracts_every_tender_needing_it(
+    mock_list_needing, mock_get_pages, mock_update, mock_start_run, mock_finish_run
+):
+    mock_start_run.return_value = "run-1"
+    mock_list_needing.return_value = [_tender_row("t1"), _tender_row("t2")]
+    mock_get_pages.return_value = [
+        TenderPageRow(
+            id="p1", tender_id="t1", page_number=1, text="BIDDING DOCUMENT", used_ocr=False
+        )
+    ]
+    llm_client = _StubLLMClient(_ScoutLLMOutput(title="Widgets"))
+
+    stats = run_scout(MagicMock(), llm_client)
+
+    assert stats.found == 2
+    assert stats.extracted == 2
+    assert stats.failed == 0
+    assert mock_update.call_count == 2
+    mock_finish_run.assert_called_once()
+    assert mock_finish_run.call_args.kwargs["status"] == "success"
+
+
+@patch("tendersathi.db.runs.finish_run")
+@patch("tendersathi.db.runs.start_run")
+@patch("tendersathi.db.tenders.update_tender_extraction")
+@patch("tendersathi.db.tenders.get_tender_pages")
+@patch("tendersathi.db.tenders.list_tenders_needing_extraction")
+def test_run_scout_continues_after_one_tender_fails(
+    mock_list_needing, mock_get_pages, mock_update, mock_start_run, mock_finish_run
+):
+    mock_start_run.return_value = "run-1"
+    mock_list_needing.return_value = [_tender_row("t1"), _tender_row("t2")]
+    mock_get_pages.side_effect = [
+        RuntimeError("corrupt pdf"),
+        [
+            TenderPageRow(
+                id="p2", tender_id="t2", page_number=1, text="BIDDING DOCUMENT", used_ocr=False
+            )
+        ],
+    ]
+    llm_client = _StubLLMClient(_ScoutLLMOutput(title="Widgets"))
+
+    stats = run_scout(MagicMock(), llm_client)
+
+    assert stats.found == 2
+    assert stats.extracted == 1
+    assert stats.failed == 1
+    mock_update.assert_called_once()
+    assert mock_finish_run.call_args.kwargs["status"] == "success"
+
+
+@patch("tendersathi.db.runs.finish_run")
+@patch("tendersathi.db.runs.start_run")
+@patch("tendersathi.db.tenders.list_tenders_needing_extraction")
+def test_run_scout_marks_run_failed_and_reraises_on_error(
+    mock_list_needing, mock_start_run, mock_finish_run
+):
+    mock_start_run.return_value = "run-1"
+    mock_list_needing.side_effect = RuntimeError("db blew up")
+
+    with pytest.raises(RuntimeError, match="db blew up"):
+        run_scout(MagicMock(), _StubLLMClient(_ScoutLLMOutput()))
+
+    mock_finish_run.assert_called_once()
+    assert mock_finish_run.call_args.kwargs["status"] == "failed"

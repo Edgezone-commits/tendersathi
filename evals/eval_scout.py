@@ -22,16 +22,11 @@ Usage:
 from __future__ import annotations
 
 import json
-import re
-import time
 from pathlib import Path
 
-import groq
-
-from tendersathi.agents.scout import Tender, extract_tender
-from tendersathi.ingestion.pdf_loader import PdfPage, load_pdf_pages
+from tendersathi.agents.scout import extract_tender_with_retry
+from tendersathi.ingestion.pdf_loader import load_pdf_pages
 from tendersathi.llm import get_llm_client
-from tendersathi.llm.base import LLMClient
 
 SAMPLES_DIR = Path(__file__).resolve().parent.parent / "data" / "samples"
 DATASET_PATH = Path(__file__).resolve().parent / "datasets" / "scout_ground_truth.json"
@@ -39,31 +34,12 @@ REPORT_PATH = Path(__file__).resolve().parent / "scout_eval_report.json"
 
 PASS_THRESHOLD = 0.75
 
-# See evals/run_scout_on_samples.py for why this retry exists: Groq's free
-# tier rate-limits by tokens per minute, shared across every call.
-RATE_LIMIT_MAX_ATTEMPTS = 5
-RATE_LIMIT_FALLBACK_WAIT_SECONDS = 20.0
-
 SCORED_FIELDS = [
     ("title", "title_keywords"),
     ("procuring_entity", "procuring_entity_keywords"),
     ("district", "district_keywords"),
     ("category", "category_keywords"),
 ]
-
-
-def _extract_with_retry(llm_client: LLMClient, pages: list[PdfPage]) -> Tender:
-    for attempt in range(1, RATE_LIMIT_MAX_ATTEMPTS + 1):
-        try:
-            return extract_tender(llm_client, pages)
-        except groq.RateLimitError as error:
-            if attempt == RATE_LIMIT_MAX_ATTEMPTS:
-                raise
-            match = re.search(r"try again in ([\d.]+)s", str(error))
-            wait_seconds = float(match.group(1)) + 1 if match else RATE_LIMIT_FALLBACK_WAIT_SECONDS
-            print(f"  Rate limited; waiting {wait_seconds:.1f}s before retrying ...")
-            time.sleep(wait_seconds)
-    raise AssertionError("unreachable")
 
 
 def _field_score(predicted: str | None, expected_keywords: list[str]) -> float:
@@ -83,7 +59,7 @@ def main() -> int:
         path = SAMPLES_DIR / case["file"]
         print(f"Extracting {path.name} ...")
         pages = load_pdf_pages(path)
-        tender = _extract_with_retry(llm_client, pages)
+        tender = extract_tender_with_retry(llm_client, pages)
 
         field_scores = {
             field_name: _field_score(getattr(tender, field_name), case[keywords_key])

@@ -19,15 +19,29 @@ from __future__ import annotations
 
 import logging
 import re
+import time
+from dataclasses import asdict, dataclass
 from datetime import date
 
+import groq
 from pydantic import BaseModel, Field
 
+from supabase import Client
 from tendersathi.ingestion.nepali_dates import InvalidBsDateError, bs_to_ad
 from tendersathi.ingestion.pdf_loader import PdfPage
 from tendersathi.llm.base import LLMClient
 
 logger = logging.getLogger(__name__)
+
+# Groq's free tier rate-limits by tokens PER MINUTE, shared across every call
+# in that window, not just a per-request cap -- a run extracting several
+# documents back-to-back can hit a 429 even though each individual call
+# fits. Retry with the backoff Groq itself suggests rather than failing the
+# whole run. (Specific to Groq: if LLM_PROVIDER is ever switched to Gemini/
+# Ollama, this won't catch their equivalent rate-limit errors -- not fixed
+# now since neither is implemented yet.)
+RATE_LIMIT_MAX_ATTEMPTS = 5
+RATE_LIMIT_FALLBACK_WAIT_SECONDS = 20.0
 
 # Groq's free tier rate-limits by tokens PER MINUTE, not just per request,
 # and it's as low as 8000 TPM on some models/accounts -- well under what a
@@ -282,3 +296,75 @@ def _resolve_deadline(extraction: _ScoutLLMOutput) -> date | None:
             logger.warning("Scout returned an unparseable deadline_bs: %r", extraction.deadline_bs)
 
     return None
+
+
+def extract_tender_with_retry(llm_client: LLMClient, pages: list[PdfPage]) -> Tender:
+    """`extract_tender`, retrying on Groq's free-tier rate limit (see module docstring).
+
+    Shared by `run_scout` below and the eval scripts under `evals/`, so the
+    backoff logic lives in exactly one place.
+    """
+    for attempt in range(1, RATE_LIMIT_MAX_ATTEMPTS + 1):
+        try:
+            return extract_tender(llm_client, pages)
+        except groq.RateLimitError as error:
+            if attempt == RATE_LIMIT_MAX_ATTEMPTS:
+                raise
+            match = re.search(r"try again in ([\d.]+)s", str(error))
+            wait_seconds = float(match.group(1)) + 1 if match else RATE_LIMIT_FALLBACK_WAIT_SECONDS
+            logger.warning("Rate limited; waiting %.1fs before retrying", wait_seconds)
+            time.sleep(wait_seconds)
+    raise AssertionError("unreachable")
+
+
+@dataclass(frozen=True)
+class ScoutStats:
+    """Summary of one Scout extraction run, stored on the `runs` row for later debugging."""
+
+    found: int
+    extracted: int
+    failed: int
+
+
+def run_scout(client: Client, llm_client: LLMClient) -> ScoutStats:
+    """Extract structured fields for every tender that doesn't have them yet.
+
+    Only processes tenders with `extracted_at is null`
+    (`tenders_db.list_tenders_needing_extraction`), so re-running never
+    re-extracts an already-extracted tender. One bad PDF or an exhausted
+    rate-limit retry is logged and skipped rather than aborting the whole
+    run -- same start/finish-run pattern as
+    `tendersathi.ingestion.pipeline.run_ingestion`/
+    `tendersathi.agents.matcher.run_matcher`.
+
+    Imports `tendersathi.db` lazily: that module imports `Tender` from here,
+    so importing it at module level would be circular.
+    """
+    from tendersathi.db import runs as runs_db
+    from tendersathi.db import tenders as tenders_db
+
+    run_id = runs_db.start_run(client, run_type="extraction")
+    try:
+        tenders = tenders_db.list_tenders_needing_extraction(client)
+        extracted = 0
+        failed = 0
+        for tender in tenders:
+            try:
+                page_rows = tenders_db.get_tender_pages(client, tender.id)
+                pages = [
+                    PdfPage(page_number=row.page_number, text=row.text, used_ocr=row.used_ocr)
+                    for row in page_rows
+                ]
+                extraction = extract_tender_with_retry(llm_client, pages)
+                tenders_db.update_tender_extraction(client, tender.id, extraction)
+                extracted += 1
+            except Exception:
+                logger.warning("Skipping tender %s: extraction failed", tender.id, exc_info=True)
+                failed += 1
+
+        stats = ScoutStats(found=len(tenders), extracted=extracted, failed=failed)
+        runs_db.finish_run(client, run_id, status="success", stats=asdict(stats))
+        return stats
+    except Exception as error:
+        runs_db.finish_run(client, run_id, status="failed", stats={}, error=str(error))
+        raise

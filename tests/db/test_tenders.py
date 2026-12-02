@@ -177,6 +177,7 @@ def test_update_tender_extraction_writes_scout_fields(mock_client, mock_table):
     assert payload["category"] == "Goods"
     assert payload["submission_deadline"] == "2026-12-11"
     assert payload["eligibility_requirements"] == ["Minimum 3 years experience"]
+    assert payload["extracted_at"]  # stamped so this tender drops out of the needs-extraction list
     mock_table.eq.assert_called_once_with("id", "tender-1")
 
 
@@ -191,3 +192,13 @@ def test_update_tender_extraction_does_not_overwrite_title_when_scout_found_none
     payload = mock_table.update.call_args.args[0]
     assert "title" not in payload
     assert payload["submission_deadline"] is None
+    assert payload["extracted_at"]  # stamped even when every field came back null
+
+
+def test_list_tenders_needing_extraction_filters_by_extracted_at(mock_client, mock_table):
+    mock_table.execute.return_value = MagicMock(data=[_ROW])
+
+    results = tenders_db.list_tenders_needing_extraction(mock_client)
+
+    assert len(results) == 1
+    mock_table.is_.assert_called_once_with("extracted_at", "null")
