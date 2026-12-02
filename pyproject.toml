@@ -20,6 +20,7 @@ dependencies = [
     "nepali-datetime>=1.0.8.5",
     "langgraph-checkpoint-postgres>=3.2.1",
     "psycopg[binary,pool]>=3.3.9",
+    "mcp>=2.3.0",
 ]
 
 [dependency-groups]
@@ -28,6 +29,9 @@ dev = [
     "pytest-mock>=3.14.0",
     "ruff>=0.7.0",
 ]
+
+[project.scripts]
+tendersathi-mcp = "tendersathi.mcp.server:main"
 
 [build-system]
 requires = ["hatchling"]

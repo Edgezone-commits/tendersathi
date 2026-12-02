@@ -285,3 +285,28 @@ evals/          # offline evaluation scripts/datasets for agent quality
   present. `render.yaml`'s `FRONTEND_ORIGINS` now points at that hash
   domain specifically (was `"*"`) -- committed and pushed so Render picks
   it up on its next deploy.
+- **Phase 10 (MCP server + README) is code-complete and committed**:
+  `src/tendersathi/mcp/` exposes the pipeline as 7 MCP tools
+  (`list_companies`, `create_company`, `list_tenders`, `get_tender`,
+  `list_tender_matches`, `start_pipeline_run`, `submit_pipeline_decision`)
+  for an MCP client like Claude Desktop, run with `uv run tendersathi-mcp`
+  (new `[project.scripts]` entry). Deliberately **not** a third process
+  that opens its own Supabase/checkpointer connection -- `mcp/client.py` is
+  a thin `httpx` wrapper calling the already-deployed FastAPI backend
+  (`API_BASE_URL`, defaults to `http://localhost:8000`), same reasoning as
+  the frontend: one process (the API) owns that wiring. Added the `mcp`
+  SDK dependency (`mcp>=2.3.0` -- its `FastMCP` class was renamed
+  `MCPServer` in the 2.x line; mind that if following older MCP tutorials).
+  Verified against the real live Render API, not just mocks: ran
+  `client.list_companies()`/`list_tenders()` with `API_BASE_URL` pointed at
+  `https://tendersathi-vrro.onrender.com` and got real data back; confirmed
+  all 7 tools register via `mcp_server.list_tools()`; ran `uv run
+  tendersathi-mcp` directly to confirm the console-script entry point
+  starts clean over stdio. All tests pass (146), ruff is clean. Rewrote
+  `README.md` as the actual demo-facing entry point (live links, the
+  5-agent table, an ASCII architecture diagram, local setup, and the
+  Claude Desktop MCP config snippet) -- CLAUDE.md remains the detailed,
+  authoritative build log the README points to rather than duplicates.
+  **Still open**: `BolpatraScraper` (Phase 1) is still unimplemented, so
+  there's no fully-automated end-to-end run yet -- see README's Status
+  section, which now says this explicitly instead of only CLAUDE.md.

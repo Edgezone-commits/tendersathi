@@ -66,3 +66,9 @@ LANGFUSE_HOST = get_env("LANGFUSE_HOST", default="https://cloud.langfuse.com")
 # Vercel domain in production -- the API has no auth layer, so this is the
 # only thing standing between it and an arbitrary site's browser JS.
 FRONTEND_ORIGINS = get_env("FRONTEND_ORIGINS", default="*")
+
+# Phase 10: base URL the MCP server (tendersathi.mcp) calls into -- the
+# already-deployed FastAPI backend, same contract the Next.js frontend
+# uses. Defaults to a locally-running API; point it at the live Render URL
+# to let an MCP client (e.g. Claude Desktop) drive the real deployment.
+API_BASE_URL = get_env("API_BASE_URL", default="http://localhost:8000")
