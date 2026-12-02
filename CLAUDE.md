@@ -263,5 +263,20 @@ evals/          # offline evaluation scripts/datasets for agent quality
   instead. No browser tool was available in this session, so the pages
   were checked via build/type/lint and the API contract, not by looking at
   them rendered.
-- **Deployed to Vercel**: see the next entry below for the live URL once
-  deployment finishes.
+- **Deployed and verified live on Vercel**: https://frontend-gray-eta-8ul9dxb0fb.vercel.app
+  (project `edgezone-commits/frontend`, linked via `vercel link` + deployed
+  with `vercel deploy --prod` from `frontend/` -- GitHub auto-deploy wasn't
+  connected, since `vercel link`'s attempt to connect the GitHub repo
+  failed silently; redeploy manually with the same command until that's
+  revisited). `NEXT_PUBLIC_API_URL` is set as a Vercel production env var
+  to `https://tendersathi.onrender.com`. **Found a real trap here**: new
+  Vercel projects get a *second* alias, `<project>-<team>.vercel.app`
+  (`frontend-edgezone-commits.vercel.app` here), that sits behind Vercel's
+  own SSO wall (302 to `vercel.com/sso-api`) even when the project itself
+  is public -- only the random-suffixed `<project>-<hash>.vercel.app`
+  domain Vercel prints after deploy is the one real visitors should get.
+  Verified by `curl -i` on both: the SSO one 302s, the hash one returns
+  200 with real page content and `Access-Control-Allow-Origin` already
+  present. `render.yaml`'s `FRONTEND_ORIGINS` now points at that hash
+  domain specifically (was `"*"`) -- committed and pushed so Render picks
+  it up on its next deploy.

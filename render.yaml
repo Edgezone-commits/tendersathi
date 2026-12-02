@@ -33,8 +33,8 @@ services:
         sync: false
       - key: LANGFUSE_SECRET_KEY
         sync: false
-      # Set this to the deployed Vercel URL (e.g. https://tendersathi.vercel.app)
-      # once Phase 9's frontend is deployed -- "*" works but allows any site's
-      # browser JS to call this API.
+      # The Phase 9 frontend's public production domain (Vercel assigns this
+      # one automatically; the project's other "<name>-<team>.vercel.app"
+      # alias sits behind Vercel's own SSO and is never hit by real users).
       - key: FRONTEND_ORIGINS
-        value: "*"
+        value: "https://frontend-gray-eta-8ul9dxb0fb.vercel.app"
