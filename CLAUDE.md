@@ -217,7 +217,12 @@ evals/          # offline evaluation scripts/datasets for agent quality
   request). Verified by starting the server three times in a row and by
   hitting `/companies`/`/tenders` against the live Supabase project. All
   tests pass (129), ruff is clean.
-- **Deployed and verified live on Render**: https://tendersathi.onrender.com
+- **Deployed and verified live on Render**: https://tendersathi-vrro.onrender.com
+  (Render assigned the `-vrro` suffix itself -- `render.yaml`'s plain
+  `tendersathi` service name was already taken by an unrelated service, so
+  don't assume the service name and the live subdomain match; always
+  confirm the real URL from Render's dashboard, not from the name in
+  `render.yaml`)
   (`/health`, `/tenders`, `/companies` all confirmed serving real Supabase
   data). Two deploy-time bugs found and fixed along the way:
   1. `render.yaml`'s `dockerCommand` was `sh -c "uv run uvicorn ... --port
@@ -269,7 +274,7 @@ evals/          # offline evaluation scripts/datasets for agent quality
   connected, since `vercel link`'s attempt to connect the GitHub repo
   failed silently; redeploy manually with the same command until that's
   revisited). `NEXT_PUBLIC_API_URL` is set as a Vercel production env var
-  to `https://tendersathi.onrender.com`. **Found a real trap here**: new
+  to `https://tendersathi-vrro.onrender.com`. **Found a real trap here**: new
   Vercel projects get a *second* alias, `<project>-<team>.vercel.app`
   (`frontend-edgezone-commits.vercel.app` here), that sits behind Vercel's
   own SSO wall (302 to `vercel.com/sso-api`) even when the project itself
