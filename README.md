@@ -1,54 +1,114 @@
 # TenderSathi
 
-A free-to-run, multi-agent AI system that helps Nepali SMEs find government
-tenders on bolpatra.gov.np they're actually eligible to bid on, instead of
-losing hours reading bid documents only to find out they aren't.
+*"TenderSathi" = tender + sathi ("friend" in Nepali).*
+
+A free-to-run, multi-agent AI system that helps Nepali SMEs (contractors, IT
+firms, suppliers) find government tenders they're actually eligible to bid
+on — instead of missing relevant tenders published on bolpatra.gov.np, or
+losing hours reading a bid document only to discover they don't qualify.
+
+[![CI](https://github.com/Edgezone-commits/tendersathi/actions/workflows/ci.yml/badge.svg)](https://github.com/Edgezone-commits/tendersathi/actions/workflows/ci.yml)
 
 **Live:** [frontend](https://frontend-gray-eta-8ul9dxb0fb.vercel.app) ·
-[API](https://tendersathi-vrro.onrender.com/health) (Render's free tier
-sleeps after 15 min idle -- the first request can take ~1 min to wake it up)
+[API health check](https://tendersathi-vrro.onrender.com/health)
+(Render's free tier sleeps after 15 min idle — the first request can take
+~1 min to wake it up)
 
-See [CLAUDE.md](./CLAUDE.md) for the full architecture, coding conventions,
-and a detailed phase-by-phase build log.
+---
+
+## Table of contents
+
+- [How it works](#how-it-works)
+- [Architecture](#architecture)
+- [Tech stack](#tech-stack)
+- [Project structure](#project-structure)
+- [Running it locally](#running-it-locally)
+- [Using it from Claude Desktop (MCP)](#using-it-from-claude-desktop-mcp)
+- [Status & known limitation](#status--known-limitation)
+- [Design decisions worth knowing](#design-decisions-worth-knowing)
 
 ## How it works
 
 Five agents, each a LangGraph node, each calling an LLM only through one
 provider-agnostic abstraction (`src/tendersathi/llm/`) so the whole system
-can swap Groq for Gemini/Ollama with one environment variable:
+can swap Groq for Gemini or Ollama with a single environment variable:
 
-| Agent | Does | Human in the loop |
-|---|---|---|
-| **Scout** | Ingests a tender listing/bid document (manually uploaded, or forwarded by email -- see Status below) and extracts structured fields (title, procuring entity, category, district, cost, deadline, eligibility requirements) | - |
-| **Matcher** | Scores the tender against a company profile (sector, turnover, licence class, districts) | - |
-| **Eligibility** | Reads the bid document, produces a requirement-by-requirement checklist with page-number citations | - |
-| **Drafter** | Prepares a document checklist and cover-letter draft | **Yes** -- the graph pauses on a LangGraph `interrupt()` and will not finalise anything until a human approves or rejects it |
-| **Notifier** | Emails a daily digest of matched tenders | - |
+| # | Agent | Does | Human in the loop |
+|---|---|---|---|
+| 1 | **Scout** | Ingests a tender listing/bid document (forwarded by email, or uploaded manually) and extracts structured fields: title, procuring entity, category, district, estimated cost, deadline, eligibility requirements | — |
+| 2 | **Matcher** | Scores the tender against a company profile (sector, annual turnover, licence class, districts) | — |
+| 3 | **Eligibility** | Reads the bid document and produces a requirement-by-requirement checklist ("required / you have / missing"), every claim citing the page number it came from | — |
+| 4 | **Drafter** | Prepares a document checklist and a cover-letter draft | **Yes** — the graph pauses on a LangGraph `interrupt()` and will not finalise anything until a human approves or rejects it |
+| 5 | **Notifier** | Emails a daily digest of newly matched tenders | — |
+
+The human-approval gate on step 4 isn't a UI nicety — it's enforced at the
+orchestration layer, so nothing the Drafter produces can reach a company as
+a finished document without a person signing off on it first.
 
 ## Architecture
 
+```
+                 ┌─────────────────────┐        ┌──────────────────────┐
+  tender PDF --->│  EmailInboxSource    │        │  ManualUploadSource   │
+  (forwarded)    │  (IMAP, Gmail)       │        │  (local inbox dir)   │
+                 └──────────┬───────────┘        └──────────┬───────────┘
+                            └───────────────┬────────────────┘
+                                             v
+      ┌─────────┐     ┌─────────┐     ┌─────────────┐     ┌─────────┐     ┌────────────┐
+      │  Scout  │ --> │ Matcher │ --> │ Eligibility  │ --> │ Drafter │ --> │  Notifier  │
+      └─────────┘     └─────────┘     └─────────────┘     └────┬────┘     └────────────┘
+            \____________________ LangGraph, Postgres-checkpointed __________/
+                                              │
+                                   (interrupt: human approval)
+                                              │
+                          ┌───────────────────┼───────────────────┐
+                          v                                       v
+                  FastAPI  (Render)  <────────────────>   MCP server (stdio)
+                          │
+                          v
+                  Next.js  (Vercel)
+```
+
 - **Orchestration**: LangGraph, with a Postgres checkpointer for durability
-  and `interrupt()` for the Drafter's human-approval gate.
+  across process restarts (important since a GitHub Actions cron starts a
+  fresh process every run) and `interrupt()` for the Drafter's
+  human-approval gate.
 - **LLM calls**: Groq (Llama 3.x / Qwen) by default, via
-  `tendersathi.llm.get_llm_client()` -- every call returns a validated
+  `tendersathi.llm.get_llm_client()`. Every call returns a validated
   Pydantic v2 model, never raw text, and is traced through Langfuse.
 - **Storage**: Supabase Postgres + pgvector.
 - **API**: FastAPI, deployed on Render.
 - **Frontend**: Next.js (App Router), deployed on Vercel.
 - **MCP server**: exposes the same pipeline as tools for an MCP client
-  (e.g. Claude Desktop) -- see [Using it from Claude Desktop](#using-it-from-claude-desktop).
-- **Scheduling**: a GitHub Actions cron re-scores and emails the daily digest.
+  (e.g. Claude Desktop) — see [Using it from Claude Desktop](#using-it-from-claude-desktop-mcp).
+- **Scheduling**: a GitHub Actions cron ingests, re-scores, and emails the
+  daily digest — fully automatically once a tender's PDF has reached the
+  inbox (see [Status](#status--known-limitation)).
+
+## Tech stack
+
+Chosen to run entirely on free tiers — nothing here needs a credit card:
+
+Python 3.11 (`uv`) · LangGraph · Groq (Llama 3.x / Qwen) · Pydantic v2 ·
+Supabase Postgres + pgvector · FastAPI · Next.js 14 · GitHub Actions ·
+Langfuse · pytest + ruff · Docker
+
+## Project structure
 
 ```
-bolpatra.gov.np / bid docs
-        |
-        v
-   [ Scout ] -> [ Matcher ] -> [ Eligibility ] -> [ Drafter ] -> (human approval) -> [ Notifier ]
-        \_______________________ LangGraph, Postgres-checkpointed ______________________/
-                                          |
-                      FastAPI (Render)  <-+->  MCP server (stdio)
-                                          |
-                                   Next.js (Vercel)
+src/tendersathi/
+  agents/        # one module per agent: scout, matcher, eligibility, drafter, notifier
+  ingestion/      # where raw tenders come from (email inbox, manual upload) + PDF loading
+  orchestration/  # the LangGraph graph, checkpointer, human-approval interrupt
+  db/             # Supabase/Postgres access
+  llm/            # provider-agnostic LLM abstraction + Langfuse tracing
+  api/             # FastAPI routes
+  mcp/             # MCP server exposing the pipeline as tools
+  config.py        # the only module that reads environment variables directly
+frontend/          # Next.js app (companies, tenders, pipeline runs)
+tests/              # mirrors the src/ layout, one test module per source module
+evals/              # offline evaluation scripts/datasets for agent quality
+data/samples/       # small sample tender/bid documents used in tests and evals
 ```
 
 ## Running it locally
@@ -67,13 +127,16 @@ cd frontend
 cp .env.local.example .env.local
 npm install
 npm run dev
+
+# Daily ingest + re-score + notify, run by hand instead of waiting for the cron
+uv run python -m tendersathi.daily_run
 ```
 
-## Using it from Claude Desktop
+## Using it from Claude Desktop (MCP)
 
 The MCP server (`src/tendersathi/mcp/`) wraps the same API as a set of
-tools -- `list_companies`, `create_company`, `list_tenders`, `get_tender`,
-`list_tender_matches`, `start_pipeline_run`, `submit_pipeline_decision` --
+tools — `list_companies`, `create_company`, `list_tenders`, `get_tender`,
+`list_tender_matches`, `start_pipeline_run`, `submit_pipeline_decision` —
 so an MCP client can drive the whole pipeline conversationally, including
 the human-approval step.
 
@@ -95,23 +158,47 @@ Add to Claude Desktop's `claude_desktop_config.json`:
 
 (Omit `API_BASE_URL` to point it at a locally-running API instead.)
 
-## Status
+## Status & known limitation
 
-Phases 0-10 are complete and deployed. See CLAUDE.md's "Current status /
-pending" section for the authoritative, continuously-updated detail.
+All five agents, the LangGraph orchestration, the daily cron, the FastAPI
+backend, the Next.js frontend, and the MCP server are built, tested, and
+deployed live. One gap remains, by design rather than oversight:
 
-One gap remains by design, not oversight: `BolpatraScraper` (Phase 1)
-isn't implemented, because bolpatra.gov.np's `robots.txt` disallows the
-`/api` paths its tender data actually loads from, behind a JS app with no
-static HTML to parse instead -- scraping around that isn't something this
-project will do quietly on a government site. So a human still has to
-notice a new tender, but can get it into the system either way:
+**There's no automated scraper for bolpatra.gov.np itself.** Its
+`robots.txt` disallows the `/api` paths its tender data actually loads
+from, behind a JavaScript app with no static HTML to fall back on parsing
+instead — scraping around that isn't something this project will do
+quietly on a government site. So a human still has to notice a new tender,
+but can get it into the system either way:
 
-- Save the PDF into the server's inbox directory (`ManualUploadSource`), or
-- **Forward the email with the PDF attached to the project's Gmail
-  address** (`EmailInboxSource`) -- the daily cron checks that inbox for
-  unread mail with PDF attachments before re-scoring, so this works from a
-  phone, no laptop required.
+- **Forward the email with the tender PDF attached** to the project's
+  Gmail address — the daily cron checks that inbox for unread mail with
+  PDF attachments before it re-scores anything, so this works from a
+  phone, no laptop required (`EmailInboxSource`).
+- Save the PDF straight into the server's local inbox directory
+  (`ManualUploadSource`), if you prefer that.
 
-Either way, the daily cron re-scores and emails the digest automatically
-from there.
+Either way, from there everything else — ingesting, re-scoring,
+eligibility-checking, drafting, and notifying — runs automatically.
+
+## Design decisions worth knowing
+
+A few choices that shaped the system, in case they're not obvious from the
+code:
+
+- **The human-approval interrupt is a separate graph node**, not logic
+  inside the Drafter. LangGraph re-runs a node's code from the top on
+  resume, so splitting them avoids re-running the (costly) drafting LLM
+  call just to process an approval.
+- **Matching is rules-only**, not embedding-based semantic similarity — a
+  deliberate call, since Groq has no embeddings endpoint and pulling in a
+  second provider just for that felt like the wrong trade for a free-tier
+  project. Revisit if semantic matching is ever worth a new dependency.
+- **Every LLM call goes through one abstraction layer** and comes back as
+  a validated Pydantic model, never raw text — this is what lets the whole
+  system swap providers with one environment variable, and gives one place
+  to add tracing/retries without touching agent code.
+- **The MCP server and the frontend are both thin clients of the same
+  FastAPI backend**, not separate processes with their own database
+  connections — one process owns the Supabase/checkpointer wiring, so
+  there's exactly one place that logic needs to be correct.

@@ -1,6 +1,10 @@
 # Environment / secrets
 .env
 
+# Internal build log / working notes -- not published to GitHub
+CLAUDE.md
+END_TO_END_SETUP.md
+
 # Python
 __pycache__/
 *.pyc
