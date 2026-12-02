@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { api, ApiError, type Company } from "@/lib/api";
-import { Button, ErrorBanner, Field, Input } from "@/components/ui";
+import { api, ApiError, isDemoCompany, type Company } from "@/lib/api";
+import { Button, DemoBadge, ErrorBanner, Field, Input, LoadingRow } from "@/components/ui";
+import { useSlowLoading } from "@/lib/useSlowLoading";
 
 const EMPTY_FORM = {
   name: "",
@@ -17,6 +18,7 @@ export default function CompaniesPage() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const slowLoading = useSlowLoading(companies === null);
 
   async function refresh() {
     try {
@@ -120,13 +122,7 @@ export default function CompaniesPage() {
             </tr>
           </thead>
           <tbody>
-            {companies === null && (
-              <tr>
-                <td className="px-4 py-3 text-slate-500" colSpan={5}>
-                  Loading...
-                </td>
-              </tr>
-            )}
+            {companies === null && <LoadingRow colSpan={5} slow={slowLoading} />}
             {companies?.length === 0 && (
               <tr>
                 <td className="px-4 py-3 text-slate-500" colSpan={5}>
@@ -136,7 +132,10 @@ export default function CompaniesPage() {
             )}
             {companies?.map((company) => (
               <tr key={company.id} className="border-b border-slate-100 last:border-0">
-                <td className="px-4 py-2 font-medium">{company.name}</td>
+                <td className="px-4 py-2 font-medium">
+                  {company.name}
+                  {isDemoCompany(company.name) && <DemoBadge />}
+                </td>
                 <td className="px-4 py-2">{company.sector ?? "--"}</td>
                 <td className="px-4 py-2">
                   {company.annual_turnover?.toLocaleString() ?? "--"}

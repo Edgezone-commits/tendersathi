@@ -130,6 +130,11 @@ npm run dev
 
 # Daily ingest + re-score + notify, run by hand instead of waiting for the cron
 uv run python -m tendersathi.daily_run
+
+# Seed demo data (two clearly-labelled demo companies + the sample tenders,
+# extracted and scored) so the dashboard isn't empty on a fresh database
+uv run python scripts/seed_demo.py
+# uv run python scripts/seed_demo.py --reset   # removes only the demo companies
 ```
 
 ## Using it from Claude Desktop (MCP)

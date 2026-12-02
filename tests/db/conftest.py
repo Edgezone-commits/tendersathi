@@ -25,6 +25,7 @@ def mock_table() -> MagicMock:
         "insert",
         "upsert",
         "update",
+        "delete",
         "order",
     ):
         getattr(table, method).return_value = table

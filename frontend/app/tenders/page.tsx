@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, ApiError, type Tender } from "@/lib/api";
-import { ErrorBanner } from "@/components/ui";
+import { ErrorBanner, LoadingRow } from "@/components/ui";
+import { useSlowLoading } from "@/lib/useSlowLoading";
 
 const STATUS_FILTERS = ["all", "new", "matched", "eligibility_checked"] as const;
 
@@ -11,6 +12,7 @@ export default function TendersPage() {
   const [tenders, setTenders] = useState<Tender[] | null>(null);
   const [status, setStatus] = useState<(typeof STATUS_FILTERS)[number]>("all");
   const [error, setError] = useState<string | null>(null);
+  const slowLoading = useSlowLoading(tenders === null);
 
   useEffect(() => {
     setTenders(null);
@@ -55,13 +57,7 @@ export default function TendersPage() {
             </tr>
           </thead>
           <tbody>
-            {tenders === null && (
-              <tr>
-                <td className="px-4 py-3 text-slate-500" colSpan={5}>
-                  Loading...
-                </td>
-              </tr>
-            )}
+            {tenders === null && <LoadingRow colSpan={5} slow={slowLoading} />}
             {tenders?.length === 0 && (
               <tr>
                 <td className="px-4 py-3 text-slate-500" colSpan={5}>

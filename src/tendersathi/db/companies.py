@@ -38,6 +38,24 @@ def get_company(client: Client, company_id: str) -> CompanyRow | None:
     return _company_from_row(rows[0]) if rows else None
 
 
+def get_company_by_name(client: Client, name: str) -> CompanyRow | None:
+    """Look up a company profile by exact name.
+
+    `name` has no unique constraint in the schema, so this returns whichever
+    row comes back first if there happen to be duplicates. Used by
+    `scripts/seed_demo.py` to stay idempotent (get-or-create) without adding
+    one.
+    """
+    response = client.table("companies").select("*").eq("name", name).limit(1).execute()
+    rows = response.data
+    return _company_from_row(rows[0]) if rows else None
+
+
+def delete_company(client: Client, company_id: str) -> None:
+    """Delete a company profile; its matches cascade-delete via the FK."""
+    client.table("companies").delete().eq("id", company_id).execute()
+
+
 def list_companies(client: Client) -> list[CompanyRow]:
     """List every company profile."""
     response = client.table("companies").select("*").execute()

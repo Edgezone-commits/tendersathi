@@ -42,6 +42,14 @@ export interface Company {
   districts: string[];
 }
 
+/**
+ * Demo companies (from `scripts/seed_demo.py`) are named with a "Demo "
+ * prefix on purpose, so the frontend can flag them without a schema change.
+ */
+export function isDemoCompany(name: string): boolean {
+  return name.startsWith("Demo ");
+}
+
 export interface CompanyCreate {
   name: string;
   sector?: string | null;

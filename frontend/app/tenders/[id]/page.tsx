@@ -3,8 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { api, ApiError, type Company, type Match, type Tender } from "@/lib/api";
-import { ErrorBanner } from "@/components/ui";
+import { api, ApiError, isDemoCompany, type Company, type Match, type Tender } from "@/lib/api";
+import { DemoBadge, ErrorBanner } from "@/components/ui";
 
 export default function TenderDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -89,7 +89,10 @@ export default function TenderDetailPage() {
               )}
               {matches?.map((match) => (
                 <tr key={match.id} className="border-b border-slate-100 last:border-0">
-                  <td className="px-4 py-2 font-medium">{companyName(match.company_id)}</td>
+                  <td className="px-4 py-2 font-medium">
+                    {companyName(match.company_id)}
+                    {isDemoCompany(companyName(match.company_id)) && <DemoBadge />}
+                  </td>
                   <td className="px-4 py-2">{match.score.toFixed(2)}</td>
                   <td className="px-4 py-2 text-slate-600">{match.reasoning ?? "--"}</td>
                   <td className="px-4 py-2">
